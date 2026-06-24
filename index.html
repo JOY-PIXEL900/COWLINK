@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>CowLink — Manage, Monitor, Grow</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<div id="toastHost"></div>
+
+<div id="app">
+
+  <!-- ============================================================
+       AUTH SCREEN (Login / Register)
+       ============================================================ -->
+  <div id="screen-auth" class="screen active">
+    <div class="auth-screen">
+      <div class="auth-brand">
+        <svg class="auth-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="32" cy="32" r="31" fill="rgba(255,255,255,0.12)"/>
+          <path d="M20 26c0-4 3-7 6-7 1.5 0 2.7.6 3.6 1.5C30.6 19.2 32.3 18 34 18c3.3 0 6 3.1 6 7 0 1-.2 2-.6 2.8 1.9 1.1 3.6 3.3 3.6 6.2 0 4.4-3.6 7-7 7H24c-3.4 0-7-2.6-7-7 0-2.8 1.6-5 3.4-6.1-.3-.6-.4-1.2-.4-1.9z" fill="white"/>
+          <circle cx="26" cy="33" r="1.6" fill="#1e3a5f"/>
+          <circle cx="38" cy="33" r="1.6" fill="#1e3a5f"/>
+          <path d="M27 40c1.5 1.3 3.2 2 5 2s3.5-.7 5-2" stroke="#1e3a5f" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M44 30c3 0 5 2 5 5s-2 5-5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+        </svg>
+        <h1>CowLink</h1>
+        <div class="auth-tagline">Manage · Monitor · Grow</div>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Log In</button>
+          <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Register</button>
+        </div>
+
+        <div class="auth-error" id="authError"></div>
+
+        <!-- Login form -->
+        <form id="loginForm" onsubmit="return handleLogin(event)">
+          <div class="field">
+            <label for="loginIdentifier">Email or Phone Number</label>
+            <input type="text" id="loginIdentifier" placeholder="jane@example.com or 0712345678" required>
+          </div>
+          <div class="field">
+            <label for="loginPin">4-Digit PIN</label>
+            <input type="password" id="loginPin" class="pin-input" inputmode="numeric" maxlength="4" placeholder="••••" required>
+          </div>
+          <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Log In</button>
+        </form>
+
+        <!-- Register form -->
+        <form id="registerForm" class="hidden" onsubmit="return handleRegister(event)">
+          <div class="field">
+            <label for="regFullName">Full Name</label>
+            <input type="text" id="regFullName" placeholder="Jane Wanjiru" required>
+          </div>
+          <div class="field">
+            <label for="regFarmName">Farm Name</label>
+            <input type="text" id="regFarmName" placeholder="Green Hills Dairy" required>
+          </div>
+          <div class="field">
+            <label for="regEmail">Email Address <span class="muted">(optional)</span></label>
+            <input type="email" id="regEmail" placeholder="jane@example.com">
+          </div>
+          <div class="field">
+            <label for="regPhone">Phone Number <span class="muted">(optional)</span></label>
+            <input type="text" id="regPhone" inputmode="numeric" maxlength="10" placeholder="0712345678">
+            <div class="field-hint">Provide at least an email or phone number to log in.</div>
+          </div>
+          <div class="field">
+            <label for="regPin">Create a 4-Digit PIN</label>
+            <input type="password" id="regPin" class="pin-input" inputmode="numeric" maxlength="4" placeholder="••••" required>
+          </div>
+          <button type="submit" class="btn btn-primary" id="registerSubmitBtn">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MAIN APP (shown after login)
+       ============================================================ -->
+  <div id="mainApp" class="hidden">
+
+    <!-- ---------- DASHBOARD ---------- -->
+    <div id="screen-dashboard" class="screen">
+      <div class="app-header">
+        <div>
+          <div class="farm-name" id="hdrFarmName">Farm</div>
+          <div class="header-sub">CowLink Dashboard</div>
+        </div>
+        <button class="header-icon-btn" onclick="navigateTo('settings')" aria-label="Settings">⚙️</button>
+      </div>
+
+      <div class="greeting-block">
+        <div class="greeting" id="greetingText">Good morning, Farmer</div>
+        <div class="date-display" id="dashDate">—</div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-value" id="kpiCows">0</div>
+          <div class="kpi-label">🐄 Dairy Cows</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value" id="kpiCalves">0</div>
+          <div class="kpi-label">🐮 Calves</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value" id="kpiMilk">0 L</div>
+          <div class="kpi-label">🥛 Today's Milk</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value" id="kpiRevenue">KES 0</div>
+          <div class="kpi-label">💰 Today's Revenue</div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title-row">
+          <h3>Today's Milking Sessions</h3>
+          <button class="link-btn" onclick="navigateTo('milk')">Record →</button>
+        </div>
+        <div class="session-dial-wrap">
+          <svg id="sessionDial" class="session-dial" width="92" height="92" viewBox="0 0 92 92"></svg>
+          <div class="session-legend" id="sessionLegend"></div>
+        </div>
+      </div>
+
+      <div class="section-block" id="alertsBlock">
+        <div class="section-title-row">
+          <h3>Alerts</h3>
+        </div>
+        <div id="alertsList"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title-row">
+          <h3>Quick Actions</h3>
+        </div>
+        <div class="quick-actions" style="padding:0;">
+          <div class="quick-action" onclick="openAnimalSheet()"><div class="qa-icon">➕</div>Add Animal</div>
+          <div class="quick-action" onclick="navigateTo('milk')"><div class="qa-icon">🥛</div>Log Milk</div>
+          <div class="quick-action" onclick="openHealthSheet()"><div class="qa-icon">🩺</div>Health</div>
+          <div class="quick-action" onclick="openTaskSheet()"><div class="qa-icon">✅</div>New Task</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---------- HERD ---------- -->
+    <div id="screen-herd" class="screen">
+      <div class="page-header">
+        <h2>Herd Management</h2>
+        <button class="header-icon-btn" style="background:var(--light-blue);color:var(--dark-blue);" onclick="openAnimalSheet()" aria-label="Add animal">➕</button>
+      </div>
+      <div class="page-content">
+        <div class="search-bar">
+          <span>🔍</span>
+          <input type="text" id="herdSearch" placeholder="Search by name or tag..." oninput="renderHerdList()">
+        </div>
+        <div class="filter-chips" id="herdFilterChips">
+          <button class="filter-chip active" data-filter="All" onclick="setHerdFilter('All')">All</button>
+          <button class="filter-chip" data-filter="Lactating" onclick="setHerdFilter('Lactating')">Lactating</button>
+          <button class="filter-chip" data-filter="Being Milked" onclick="setHerdFilter('Being Milked')">Being Milked</button>
+          <button class="filter-chip" data-filter="Dry" onclick="setHerdFilter('Dry')">Dry</button>
+          <button class="filter-chip" data-filter="Calf" onclick="setHerdFilter('Calf')">Calf</button>
+          <button class="filter-chip" data-filter="Sick" onclick="setHerdFilter('Sick')">Sick</button>
+          <button class="filter-chip" data-filter="Sold" onclick="setHerdFilter('Sold')">Sold</button>
+        </div>
+        <div class="card-list" id="herdList"></div>
+      </div>
+    </div>
+
+    <!-- ---------- ANIMAL PROFILE ---------- -->
+    <div id="screen-profile" class="screen">
+      <div class="app-header" style="background:transparent;position:absolute;width:100%;z-index:5;">
+        <button class="header-icon-btn" onclick="navigateTo('herd')" aria-label="Back">←</button>
+        <button class="header-icon-btn" onclick="openQrModal(currentAnimalId)" aria-label="QR Code">⊞</button>
+      </div>
+      <div id="profileContent"></div>
+    </div>
+
+    <!-- ---------- MILK RECORDS ---------- -->
+    <div id="screen-milk" class="screen">
+      <div class="page-header">
+        <h2>Milk Records</h2>
+      </div>
+      <div class="date-nav">
+  <button onclick="shiftMilkDate(-1)">‹</button>
+  <span class="date-label" id="milkDateLabel" onclick="openMilkDatePicker()" title="Pick a date" style="cursor:pointer;">Today</span>
+  <input type="date" id="milkDatePicker" style="position:absolute;opacity:0;pointer-events:none;width:0;height:0;" onchange="setMilkDateFromPicker(this.value)">
+  <button onclick="shiftMilkDate(1)">›</button>
+</div>
+      <div class="milk-col-headers">
+        <span>Animal</span><span>4AM</span><span>10AM</span><span>4PM</span><span>9PM</span>
+      </div>
+      <div class="page-content" style="padding-top:0;">
+        <div id="milkRowsHolder" class="card-list"></div>
+      </div>
+      <div class="session-totals-row" id="sessionTotalsRow"></div>
+      <div class="daily-total-banner">
+        <div>
+          <div class="dtb-label">Daily Total</div>
+          <div class="dtb-value" id="milkDailyTotal">0 L</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="saveAllMilkRows()">Save All</button>
+      </div>
+    </div>
+
+    <!-- ---------- HEALTH ---------- -->
+    <div id="screen-health" class="screen">
+      <div class="page-header">
+        <h2>Health Records</h2>
+        <button class="header-icon-btn" style="background:var(--light-blue);color:var(--dark-blue);" onclick="openHealthSheet()" aria-label="Add record">➕</button>
+      </div>
+      <div class="page-content">
+        <div id="healthList" class="card-list"></div>
+      </div>
+    </div>
+
+    <!-- ---------- BREEDING ---------- -->
+    <div id="screen-breeding" class="screen">
+      <div class="page-header">
+        <h2>Breeding & Reproduction</h2>
+        <button class="header-icon-btn" style="background:var(--light-blue);color:var(--dark-blue);" onclick="openBreedingSheet()" aria-label="Add record">➕</button>
+      </div>
+      <div class="page-content">
+        <div id="breedingList" class="card-list"></div>
+      </div>
+    </div>
+
+    <!-- ---------- FINANCE ---------- -->
+    <div id="screen-finance" class="screen">
+      <div class="page-header">
+        <h2>Finance</h2>
+        <button class="header-icon-btn" style="background:var(--light-blue);color:var(--dark-blue);" onclick="openTransactionSheet()" aria-label="Add transaction">➕</button>
+      </div>
+      <div class="month-picker">
+        <button onclick="shiftFinanceMonth(-1)">‹</button>
+        <span class="mp-label" id="financeMonthLabel">—</span>
+        <button onclick="shiftFinanceMonth(1)">›</button>
+      </div>
+      <div class="fin-summary-row">
+        <div class="fin-summary-card income">
+          <div class="fsc-label">INCOME</div>
+          <div class="fsc-value" id="finIncome">KES 0</div>
+        </div>
+        <div class="fin-summary-card expense">
+          <div class="fsc-label">EXPENSE</div>
+          <div class="fsc-value" id="finExpense">KES 0</div>
+        </div>
+        <div class="fin-summary-card net">
+          <div class="fsc-label">NET</div>
+          <div class="fsc-value" id="finNet">KES 0</div>
+        </div>
+      </div>
+      <div class="page-content">
+        <div id="financeList" class="card-list"></div>
+      </div>
+    </div>
+
+    <!-- ---------- TASKS ---------- -->
+    <div id="screen-tasks" class="screen">
+      <div class="page-header">
+        <h2>Tasks</h2>
+        <button class="header-icon-btn" style="background:var(--light-blue);color:var(--dark-blue);" onclick="openTaskSheet()" aria-label="Add task">➕</button>
+      </div>
+      <div class="page-content">
+        <div class="section-title-row"><h3>Pending</h3></div>
+        <div id="taskPendingList" class="card-list" style="margin-bottom:18px;"></div>
+        <div class="section-title-row"><h3>Completed</h3></div>
+        <div id="taskCompletedList" class="card-list"></div>
+      </div>
+    </div>
+
+    <!-- ---------- REPORTS ---------- -->
+    <div id="screen-reports" class="screen">
+      <div class="page-header">
+        <h2>Reports</h2>
+        <button class="header-icon-btn" style="background:var(--light-blue);color:var(--dark-blue);" onclick="window.print()" aria-label="Print">🖨️</button>
+      </div>
+      <div class="period-tabs">
+        <button class="active" data-period="daily" onclick="setReportPeriod('daily')">Daily</button>
+        <button data-period="weekly" onclick="setReportPeriod('weekly')">Weekly</button>
+        <button data-period="monthly" onclick="setReportPeriod('monthly')">Monthly</button>
+      </div>
+      <div class="page-content" id="reportContent"></div>
+    </div>
+
+    <!-- ---------- SETTINGS ---------- -->
+    <div id="screen-settings" class="screen">
+      <div class="page-header">
+        <h2>Settings</h2>
+      </div>
+      <div class="page-content">
+
+        <div class="settings-group">
+          <h4>Farm</h4>
+          <div class="list-card">
+            <div class="list-card-title" id="settingsFarmName">Farm Name</div>
+            <div class="list-card-sub" id="settingsOwnerName">Owner</div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h4>Milk Pricing</h4>
+          <div class="field">
+            <label for="milkPriceInput">Price per Liter (KES)</label>
+            <input type="number" id="milkPriceInput" min="0" step="0.5">
+          </div>
+          <button class="btn btn-primary" onclick="saveMilkPrice()">Save Price</button>
+        </div>
+
+        <div class="settings-group">
+          <h4>Notifications</h4>
+          <div class="settings-row">
+            <span>Enable Alerts & Notifications</span>
+            <button class="toggle-switch on" id="notifToggle" onclick="toggleNotifications()"></button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h4>Data Management</h4>
+          <button class="btn btn-secondary mt-8" onclick="exportToExcel()">⬇ Export All Data to Excel</button>
+          <button class="btn btn-outline mt-8" onclick="document.getElementById('importFileInput').click()">⬆ Import Data from Excel</button>
+          <input type="file" id="importFileInput" accept=".xlsx,.xls" class="hidden" onchange="importFromExcel(event)">
+        </div>
+
+        <div class="settings-group">
+          <h4>Offline Backup</h4>
+          <button class="btn btn-secondary mt-8" onclick="backupToLocalStorage()">💾 Save Backup to This Device</button>
+          <button class="btn btn-outline mt-8" onclick="restoreFromLocalStorage()">↺ Load Backup from This Device</button>
+        </div>
+
+        <div class="settings-group">
+          <h4>Account</h4>
+          <button class="btn btn-danger" onclick="handleLogout()">Log Out</button>
+        </div>
+
+        <div class="settings-group">
+          <h4 style="color:var(--red);">Danger Zone</h4>
+          <p class="muted" style="font-size:12px;margin-bottom:10px;">Permanently delete all farm data from the database. This cannot be undone.</p>
+          <button class="btn btn-danger" onclick="confirmResetAllData()">🗑 Reset All Farm Data</button>
+        </div>
+
+        <div class="text-center muted" style="font-size:11.5px;margin-top:20px;">
+          CowLink — Manage · Monitor · Grow
+        </div>
+      </div>
+    </div>
+
+    <!-- ---------- BOTTOM NAVIGATION ---------- -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-item active" data-screen="dashboard" onclick="navigateTo('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        Home
+      </button>
+      <button class="nav-item" data-screen="herd" onclick="navigateTo('herd')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg>
+        Herd
+      </button>
+      <button class="nav-item" data-screen="milk" onclick="navigateTo('milk')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 2h6l1 4-2 2v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V8L8 6z"/></svg>
+        Milk
+      </button>
+      <button class="nav-item" data-screen="tasks" onclick="navigateTo('tasks')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
+        Tasks
+      </button>
+      <button class="nav-item" data-screen="more" onclick="openMoreMenu()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+        More
+      </button>
+    </nav>
+  </div>
+
+  <!-- ============================================================
+       BOTTOM SHEETS (modals)
+       ============================================================ -->
+
+  <!-- More menu sheet -->
+  <div class="sheet-overlay" id="sheetMore" onclick="closeSheetOnOverlay(event,'sheetMore')">
+    <div class="sheet" style="margin-top:auto;max-height:60vh;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header"><h3>More</h3><button class="sheet-close" onclick="closeSheet('sheetMore')">✕</button></div>
+      <div class="sheet-body">
+        <div class="card-list">
+          <div class="list-card" onclick="navigateTo('breeding');closeSheet('sheetMore')">🐮 &nbsp;Breeding & Reproduction</div>
+          <div class="list-card" onclick="navigateTo('health');closeSheet('sheetMore')">🩺 &nbsp;Health Records</div>
+          <div class="list-card" onclick="navigateTo('finance');closeSheet('sheetMore')">💰 &nbsp;Finance</div>
+          <div class="list-card" onclick="navigateTo('reports');closeSheet('sheetMore')">📊 &nbsp;Reports</div>
+          <div class="list-card" onclick="navigateTo('settings');closeSheet('sheetMore')">⚙️ &nbsp;Settings</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Animal sheet -->
+  <div class="sheet-overlay" id="sheetAnimal" onclick="closeSheetOnOverlay(event,'sheetAnimal')">
+    <div class="sheet" style="margin-top:auto;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header"><h3 id="animalSheetTitle">Register Animal</h3><button class="sheet-close" onclick="closeSheet('sheetAnimal')">✕</button></div>
+      <div class="sheet-body">
+        <form id="animalForm" onsubmit="return handleAnimalSubmit(event)">
+          <input type="hidden" id="animalEditId">
+          <div class="field-row-2">
+            <div class="field"><label>Name *</label><input type="text" id="aName" required></div>
+            <div class="field"><label>Ear Tag # *</label><input type="text" id="aTag" required></div>
+          </div>
+          <div class="field-row-2">
+            <div class="field"><label>Type</label>
+              <select id="aType"><option value="cow">Cow</option><option value="calf">Calf</option></select>
+            </div>
+            <div class="field"><label>Gender</label>
+              <select id="aGender"><option value="female">Female</option><option value="male">Male</option></select>
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div class="field"><label>Breed</label><input type="text" id="aBreed" placeholder="e.g. Friesian"></div>
+            <div class="field"><label>Date of Birth</label><input type="date" id="aDob"></div>
+          </div>
+          <div class="field-row-2">
+            <div class="field"><label>Pen / Location</label><input type="text" id="aPen"></div>
+            <div class="field"><label>Lactation #</label><input type="number" id="aLactation" min="0" value="0"></div>
+          </div>
+          <div class="field"><label>Status (select all that apply)</label>
+            <div class="checkbox-grid" id="statusCheckboxes">
+              <label class="checkbox-chip"><input type="checkbox" value="Lactating"> Lactating</label>
+              <label class="checkbox-chip"><input type="checkbox" value="Being Milked"> Being Milked</label>
+              <label class="checkbox-chip"><input type="checkbox" value="Pregnant"> Pregnant</label>
+              <label class="checkbox-chip"><input type="checkbox" value="Dry"> Dry</label>
+              <label class="checkbox-chip"><input type="checkbox" value="Sick"> Sick</label>
+              <label class="checkbox-chip"><input type="checkbox" value="Calf"> Calf</label>
+              <label class="checkbox-chip"><input type="checkbox" value="Heifer"> Heifer</label>
+              <label class="checkbox-chip"><input type="checkbox" value="Sold"> Sold</label>
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div class="field"><label>RFID (optional)</label><input type="text" id="aRfid"></div>
+            <div class="field"><label>Dam Tag (Mother)</label><input type="text" id="aDamTag"></div>
+          </div>
+          <div class="field"><label>Sire / Bull Name</label><input type="text" id="aSireName"></div>
+        </form>
+      </div>
+      <div class="sheet-footer">
+        <button class="btn btn-primary" onclick="document.getElementById('animalForm').requestSubmit()">Save Animal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Health record sheet -->
+  <div class="sheet-overlay" id="sheetHealth" onclick="closeSheetOnOverlay(event,'sheetHealth')">
+    <div class="sheet" style="margin-top:auto;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header"><h3>Log Health Event</h3><button class="sheet-close" onclick="closeSheet('sheetHealth')">✕</button></div>
+      <div class="sheet-body">
+        <form id="healthForm" onsubmit="return handleHealthSubmit(event)">
+          <div class="field"><label>Animal *</label>
+            <select id="hAnimal" required></select>
+          </div>
+          <div class="field-row-2">
+            <div class="field"><label>Event Type *</label>
+              <select id="hType" required>
+                <option value="Vaccination">Vaccination</option>
+                <option value="Illness">Illness</option>
+                <option value="Treatment">Treatment</option>
+                <option value="Injury">Injury</option>
+                <option value="Routine Check">Routine Check</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="field"><label>Date</label><input type="date" id="hDate"></div>
+          </div>
+          <div class="field"><label>Diagnosis</label><input type="text" id="hDiagnosis" placeholder="e.g. Mastitis, Lameness, FMD"></div>
+          <div class="field-row-2">
+            <div class="field"><label>Drug / Vaccine</label><input type="text" id="hDrug"></div>
+            <div class="field"><label>Dosage</label><input type="text" id="hDosage"></div>
+          </div>
+          <div class="field-row-2">
+            <div class="field"><label>Route</label>
+              <select id="hRoute">
+                <option value="">—</option>
+                <option value="IM">IM</option>
+                <option value="IV">IV</option>
+                <option value="SubQ">SubQ</option>
+                <option value="Oral">Oral</option>
+                <option value="Topical">Topical</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="field"><label>Withdrawal Days</label><input type="number" id="hWithdrawal" min="0" value="0"></div>
+          </div>
+          <div class="field"><label>Vet Name</label><input type="text" id="hVet"></div>
+          <div class="field"><label>Notes</label><textarea id="hNotes" rows="2"></textarea></div>
+        </form>
+      </div>
+      <div class="sheet-footer">
+        <button class="btn btn-primary" onclick="document.getElementById('healthForm').requestSubmit()">Save Record</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Breeding record sheet -->
+  <div class="sheet-overlay" id="sheetBreeding" onclick="closeSheetOnOverlay(event,'sheetBreeding')">
+    <div class="sheet" style="margin-top:auto;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header"><h3>Log Breeding Event</h3><button class="sheet-close" onclick="closeSheet('sheetBreeding')">✕</button></div>
+      <div class="sheet-body">
+        <form id="breedingForm" onsubmit="return handleBreedingSubmit(event)">
+          <div class="field"><label>Animal (cows only) *</label>
+            <select id="bAnimal" required></select>
+          </div>
+          <div class="field-row-2">
+            <div class="field"><label>Event Type *</label>
+              <select id="bEvent" required>
+                <option value="Heat Detection">Heat Detection</option>
+                <option value="Insemination">Insemination</option>
+                <option value="Natural Service">Natural Service</option>
+                <option value="Pregnancy Check">Pregnancy Check</option>
+                <option value="Calving">Calving</option>
+              </select>
+            </div>
+            <div class="field"><label>Date</label><input type="date" id="bDate"></div>
+          </div>
+          <div class="field"><label>Sire / AI Bull</label><input type="text" id="bSire"></div>
+          <div class="field-row-2">
+            <div class="field"><label>Pregnancy Result</label>
+              <select id="bResult">
+                <option value="Pending">Pending</option>
+                <option value="Positive">Positive</option>
+                <option value="Negative">Negative</option>
+              </select>
+            </div>
+            <div class="field"><label>Technician</label><input type="text" id="bTechnician"></div>
+          </div>
+          <div class="field"><label>Heat Signs Observed</label><textarea id="bSigns" rows="2"></textarea></div>
+        </form>
+      </div>
+      <div class="sheet-footer">
+        <button class="btn btn-primary" onclick="document.getElementById('breedingForm').requestSubmit()">Save Record</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transaction sheet -->
+  <div class="sheet-overlay" id="sheetTransaction" onclick="closeSheetOnOverlay(event,'sheetTransaction')">
+    <div class="sheet" style="margin-top:auto;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header"><h3>Record Transaction</h3><button class="sheet-close" onclick="closeSheet('sheetTransaction')">✕</button></div>
+      <div class="sheet-body">
+        <form id="transactionForm" onsubmit="return handleTransactionSubmit(event)">
+          <div class="field"><label>Type *</label>
+            <select id="tType" required>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+            </select>
+          </div>
+          <div class="field-row-2">
+            <div class="field"><label>Category *</label><input type="text" id="tCategory" placeholder="e.g. Milk Sales, Feed, Vet" required></div>
+            <div class="field"><label>Amount (KES) *</label><input type="number" id="tAmount" min="0" step="0.01" required></div>
+          </div>
+          <div class="field"><label>Description</label><input type="text" id="tDescription"></div>
+          <div class="field-row-2">
+            <div class="field"><label>Date</label><input type="date" id="tDate"></div>
+            <div class="field"><label>Reference # (optional)</label><input type="text" id="tReference"></div>
+          </div>
+        </form>
+      </div>
+      <div class="sheet-footer">
+        <button class="btn btn-primary" onclick="document.getElementById('transactionForm').requestSubmit()">Save Transaction</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Task sheet -->
+  <div class="sheet-overlay" id="sheetTask" onclick="closeSheetOnOverlay(event,'sheetTask')">
+    <div class="sheet" style="margin-top:auto;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header"><h3>New Task</h3><button class="sheet-close" onclick="closeSheet('sheetTask')">✕</button></div>
+      <div class="sheet-body">
+        <form id="taskForm" onsubmit="return handleTaskSubmit(event)">
+          <div class="field"><label>Description *</label><input type="text" id="tkDescription" required></div>
+          <div class="field-row-2">
+            <div class="field"><label>Assigned To</label><input type="text" id="tkAssignedTo"></div>
+            <div class="field"><label>Due Date</label><input type="date" id="tkDueDate"></div>
+          </div>
+          <div class="field"><label>Priority</label>
+            <select id="tkPriority">
+              <option value="high">High</option>
+              <option value="med" selected>Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="sheet-footer">
+        <button class="btn btn-primary" onclick="document.getElementById('taskForm').requestSubmit()">Save Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Code sheet -->
+  <div class="sheet-overlay" id="sheetQr" onclick="closeSheetOnOverlay(event,'sheetQr')">
+    <div class="sheet" style="margin-top:auto;max-height:70vh;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header"><h3>Animal QR Code</h3><button class="sheet-close" onclick="closeSheet('sheetQr')">✕</button></div>
+      <div class="sheet-body">
+        <div class="qr-display">
+          <div id="qrCanvasHolder"></div>
+          <div class="qr-caption" id="qrCaption"></div>
+        </div>
+      </div>
+      <div class="sheet-footer">
+        <button class="btn btn-primary" onclick="printQr()">🖨️ Print QR Code</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
